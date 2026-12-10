@@ -1,10 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-// =====================================================================
-// Design tokens: "Courier Label Scanner" Material 3 design system
-// =====================================================================
-
 class AppSpacing {
   static const double xs = 4;
   static const double sm = 8;
@@ -22,7 +18,6 @@ class AppRadius {
   static const double full = 9999;
 }
 
-/// Success green: only for detected-tag indicators and verified checks.
 @immutable
 class SuccessColors extends ThemeExtension<SuccessColors> {
   final Color success;
@@ -63,13 +58,11 @@ class SuccessColors extends ThemeExtension<SuccessColors> {
   }
 }
 
-/// Shortcut: `context.success.success`, `context.success.container` ...
 extension SuccessColorsX on BuildContext {
   SuccessColors get success => Theme.of(this).extension<SuccessColors>()!;
 }
 
 class AppText {
-  /// Roboto Mono 13/20, for raw OCR text and identifiers.
   static TextStyle mono(BuildContext context) => GoogleFonts.robotoMono(
     fontSize: 13,
     height: 20 / 13,
@@ -79,11 +72,7 @@ class AppText {
   );
 }
 
-// =====================================================================
-// Theme
-// =====================================================================
 class AppTheme {
-  // ---------------- Light ----------------
   static const _lightScheme = ColorScheme(
     brightness: Brightness.light,
     primary: Color(0xFF3F51B5),
@@ -121,7 +110,6 @@ class AppTheme {
     onContainer: Color(0xFF0B4620),
   );
 
-  // ---------------- Dark ----------------
   static const _darkScheme = ColorScheme(
     brightness: Brightness.dark,
     primary: Color(0xFFBAC3FF),
@@ -152,8 +140,6 @@ class AppTheme {
     surfaceTint: Colors.transparent,
   );
 
-  // The design system defines success for light mode only; these dark values
-  // are derived to keep the same roles with enough contrast.
   static const _darkSuccess = SuccessColors(
     success: Color(0xFF7FDC9A),
     onSuccess: Color(0xFF00391A),
@@ -164,7 +150,6 @@ class AppTheme {
   static ThemeData get light => _build(_lightScheme, _lightSuccess);
   static ThemeData get dark => _build(_darkScheme, _darkSuccess);
 
-  // ---------------- Typography ----------------
   static TextStyle _ts(double size, FontWeight w, double line, double ls) =>
       TextStyle(
         fontSize: size,

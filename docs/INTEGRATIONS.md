@@ -10,7 +10,7 @@
 of `flutter_bloc` and is listed for completeness.)
 
 Versions below are from `pubspec.yaml` (declared constraint) and
-`pubspec.lock` (resolved version, verified 2026-12-08).
+`pubspec.lock` (resolved version, verified 2026-12-10).
 
 | Package | Constraint (`pubspec.yaml`) | Resolved (`pubspec.lock`) | Used in | Purpose |
 | --- | --- | --- | --- | --- |
@@ -18,9 +18,10 @@ Versions below are from `pubspec.yaml` (declared constraint) and
 | `bloc` | transitive via flutter_bloc | 8.1.4 | - | Core bloc implementation |
 | `equatable` | `^2.0.5` | 2.1.0 | `lib/bloc/scan_bloc.dart` (part files), `lib/models/courier_label.dart` | Value equality for events, states, and models via `props` |
 | `image_picker` | `^1.0.7` | 1.2.4 | `lib/bloc/scan_bloc.dart`, `lib/widgets/scan_widgets.dart` | Camera/gallery image selection (`ImagePicker.pickImage`, `ImageSource`) |
-| `google_mlkit_text_recognition` | `^0.13.0` | 0.13.1 | `lib/services/ocr_service.dart` | On-device OCR (`TextRecognizer`, Latin script) |
-| `google_mlkit_barcode_scanning` | `^0.12.0` | 0.12.1 | `lib/services/ocr_service.dart` | On-device barcode/QR scanning (`BarcodeScanner`) |
+| `google_mlkit_text_recognition` | `^1.0.3` | 1.0.3 | `lib/services/ocr_service.dart` | On-device OCR (`TextRecognizer`, Latin script) |
+| `google_mlkit_barcode_scanning` | `^1.0.3` | 1.0.3 | `lib/services/ocr_service.dart` | On-device barcode/QR scanning (`BarcodeScanner`) |
 | `google_fonts` | `^6.2.1` | 6.3.3 | `lib/theme/app_theme.dart` | Runtime font loading (Roboto TextTheme, Roboto Mono) |
+| `share_plus` | `^13.3.1` | 13.3.1 | `lib/widgets/scan_widgets.dart` | Share label summary text (`SharePlus.instance.share(ShareParams(...))`) |
 | `cupertino_icons` | `^1.0.8` | 1.0.9 | declared only | Icon font asset; app UI is Material-based |
 | `flutter_lints` | `^6.0.0` (dev) | 6.0.0 | `analysis_options.yaml` | Lint rule set (`package:flutter_lints/flutter.yaml`) |
 

@@ -25,7 +25,7 @@ class ScanBloc extends Bloc<ScanEvent, ScanState> {
       ScanRequested event, Emitter<ScanState> emit) async {
     try {
       final file = await _picker.pickImage(source: event.source);
-      if (file == null) return; // user cancelled
+      if (file == null) return;
 
       emit(ScanLoading(file.path));
       final result = await _ocr.scan(file.path);

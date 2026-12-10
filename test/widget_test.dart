@@ -53,7 +53,7 @@ void main() {
 
     test('extracts fragile handling instructions', () {
       final fragile = label.groups.firstWhere((g) => g.title == 'Fragile' && g.found);
-      expect(fragile.fields['Handling'], contains('Handle with care'));
+      expect(fragile.fields['Handling'], contains('handle with care'));
     });
 
     test('coverage reports detected tags', () {

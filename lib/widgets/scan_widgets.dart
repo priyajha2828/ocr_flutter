@@ -4,16 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
-
+import 'package:share_plus/share_plus.dart';
 import '../bloc/scan_bloc.dart';
 import '../models/courier_label.dart';
+import '../services/label_formatter.dart';
 import '../theme/app_theme.dart';
 
-// =====================================================================
-// Constants
-// =====================================================================
-
-/// Result tabs, in display order (14 tabs).
 const kResultTabs = <String>[
   'Summary',
   'Sender',
@@ -49,20 +45,35 @@ const kTabIcons = <String, IconData>{
   'Other': Icons.sell_outlined,
 };
 
-// =====================================================================
-// Helpers
-// =====================================================================
-void copyToClipboard(BuildContext context, String text) {
+void copyToClipboard(BuildContext context, String text, {String? message}) {
   Clipboard.setData(ClipboardData(text: text));
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text('Copied $text')));
+  final msg = message ??
+      (text.length > 40 ? 'Copied to clipboard' : 'Copied $text');
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 }
 
-// =====================================================================
-// Top-level page pieces
-// =====================================================================
+Future<void> shareLabel(BuildContext context, CourierLabel label) async {
+  final text = LabelFormatter.toTable(label);
 
-/// Camera + Gallery buttons (equal width).
+  String? awb;
+  for (final g in label.groups) {
+    if (g.title == 'Tracking') {
+      final v = g.fields['Tracking Number (AWB)'];
+      if (v != null && v.isNotEmpty) awb = v.first;
+    }
+  }
+
+  final box = context.findRenderObject() as RenderBox?;
+  await SharePlus.instance.share(
+    ShareParams(
+      text: text,
+      subject: awb == null ? 'Courier label details' : 'Courier label - $awb',
+      sharePositionOrigin:
+      box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+    ),
+  );
+}
+
 class SourceButtons extends StatelessWidget {
   const SourceButtons({super.key});
 
@@ -94,7 +105,6 @@ class SourceButtons extends StatelessWidget {
   }
 }
 
-/// Empty-state hint.
 class ScanHint extends StatelessWidget {
   const ScanHint({super.key});
 
@@ -123,7 +133,6 @@ class ScanHint extends StatelessWidget {
   }
 }
 
-/// Rounded label photo preview.
 class LabelPreview extends StatelessWidget {
   final String path;
   final double height;
@@ -141,11 +150,6 @@ class LabelPreview extends StatelessWidget {
   );
 }
 
-// =====================================================================
-// Tab contents
-// =====================================================================
-
-/// "Tags detected: x / 12" + chips that jump to the matching tab.
 class SummaryTab extends StatelessWidget {
   final CourierLabel label;
   const SummaryTab({super.key, required this.label});
@@ -217,7 +221,6 @@ class SummaryTab extends StatelessWidget {
   }
 }
 
-/// Sender or Receiver details.
 class PartyTab extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -254,7 +257,6 @@ class PartyTab extends StatelessWidget {
   }
 }
 
-/// Tab for one tag group (Tracking, Parcel, COD ...).
 class GroupTab extends StatelessWidget {
   final String tab;
   final TagGroup? group;
@@ -273,7 +275,6 @@ class GroupTab extends StatelessWidget {
   }
 }
 
-/// Raw OCR text tab.
 class RawTextTab extends StatelessWidget {
   final String text;
   const RawTextTab({super.key, required this.text});
@@ -282,18 +283,25 @@ class RawTextTab extends StatelessWidget {
   Widget build(BuildContext context) => SectionCard(
     title: 'Raw OCR text',
     icon: Icons.notes,
-    child: SelectableText(
-      text,
-      style: AppText.mono(context),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SelectableText(
+          text,
+          style: AppText.mono(context),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () =>
+              copyToClipboard(context, text, message: 'Raw text copied'),
+          icon: const Icon(Icons.copy),
+          label: const Text('Copy text'),
+        ),
+      ],
     ),
   );
 }
 
-// =====================================================================
-// Building blocks
-// =====================================================================
-
-/// White rounded card with icon + title + divider.
 class SectionCard extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -337,7 +345,6 @@ class SectionCard extends StatelessWidget {
   );
 }
 
-/// No tag information found on this label.
 class EmptyTag extends StatelessWidget {
   final String tag;
   const EmptyTag({super.key, required this.tag});
@@ -352,36 +359,53 @@ class EmptyTag extends StatelessWidget {
   );
 }
 
-/// Field name with tap-to-copy value chips underneath.
+
 class FieldsView extends StatelessWidget {
   final Map<String, List<String>> fields;
   const FieldsView({super.key, required this.fields});
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      for (final e in fields.entries) ...[
-        Text(e.key, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 4),
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            for (final v in e.value)
-              ActionChip(
-                label: Text(v, overflow: TextOverflow.ellipsis),
-                onPressed: () => copyToClipboard(context, v),
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final e in fields.entries) ...[
+          Text(
+            e.key,
+            style: Theme.of(context)
+                .textTheme
+                .labelLarge
+                ?.copyWith(color: cs.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          for (final v in e.value)
+            Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.only(left: 12),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: cs.outlineVariant),
               ),
-          ],
-        ),
-        const SizedBox(height: 12),
+              child: Row(
+                children: [
+                  Expanded(child: SelectableText(v)),
+                  IconButton(
+                    tooltip: 'Copy',
+                    icon: const Icon(Icons.copy, size: 20),
+                    onPressed: () => copyToClipboard(context, v),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 8),
+        ],
       ],
-    ],
-  );
+    );
+  }
 }
 
-/// One "label: value" row with a copy icon.
 class KeyValueRow extends StatelessWidget {
   final String label;
   final String value;

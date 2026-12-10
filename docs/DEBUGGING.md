@@ -94,9 +94,36 @@ reports no issues.
   (Android Gradle Plugin 9.0.1, Kotlin Android plugin 2.3.20, Flutter Gradle
   plugin loader 1.0.0) with Java 17 compatibility in
   `android/app/build.gradle.kts` (`VERSION_17`, `JvmTarget.JVM_17`).
-  `android/gradle.properties` sets `-Xmx8G` heap and `android.useAndroidX=true`,
-  and carries the template flags `android.newDsl=false`,
-  `android.builtInKotlin=false` - do not flip these without a documented reason.
+  `android/gradle.properties` sets `-Xmx3g` heap / `1g` metaspace (sized for
+  an 8 GB machine), enables `org.gradle.caching`/`org.gradle.parallel` with
+  `org.gradle.workers.max=2`, and carries `android.useAndroidX=true` plus the
+  template flags `android.newDsl=false`, `android.builtInKotlin=false` - do not
+  flip these without a documented reason.
+- Run **one** Gradle build at a time per project. Builds from Android Studio
+  and a terminal `flutter run`/`flutter build` at the same time produce
+  `Timeout waiting to lock file hash cache (... fileHashes.lock)` or
+  `Gradle build daemon has been stopped: stop command received`. Kill the extra
+  build, then `android\gradlew.bat --stop`.
+- `lintVitalRelease` is disabled (`lint { checkReleaseBuilds = false }` in
+  `android/app/build.gradle.kts`) because it dominated release build time.
+  Run `android\gradlew.bat lint` explicitly before publishing.
+- Release builds only need one AOT architecture on an arm64 test device:
+  `flutter build apk --release --target-platform android-arm64`. Without the
+  flag Flutter compiles Dart for `armeabi-v7a`, `arm64-v8a` and `x86_64` even
+  though the APK only packages `arm64-v8a`.
+- Debug builds only compile the `arm64-v8a` ABI (`ndk.abiFilters` in
+  `android/app/build.gradle.kts`, kept in place by
+  `disable-abi-filtering=true` in `android/gradle.properties`). `package:jni`
+  (pulled in transitively) otherwise runs a full CMake configure + compile for
+  `arm64-v8a`, `armeabi-v7a` and `x86_64`, which dominates cold build time.
+  Add `"x86_64"` back to `abiFilters` only when you need an emulator.
+- `configureCMakeDebug[...]` fails with
+  `java.nio.file.FileSystemException: ... being used by another process` when
+  a second Gradle build (Android Studio + a terminal `flutter run`) or an
+  antivirus scan touches `build/.cxx`. Stop the other build, run
+  `android\gradlew.bat --stop`, then delete `build/.cxx`. The path is longer
+  than Windows' 260-character limit, so plain `Remove-Item` fails - use
+  `cmd /c rmdir /s /q "\\?\C:\...\build"` or `flutter clean`.
 - `flutter.sdk not set in local.properties`: `android/settings.gradle.kts`
   reads `flutter.sdk` from `android/local.properties` and fails fast if it is
   missing. Fix the path to your Flutter SDK (currently `C:\flutter` on the

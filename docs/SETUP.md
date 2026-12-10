@@ -5,7 +5,7 @@
 | Requirement | Notes |
 | --- | --- |
 | OS | Windows, macOS or Linux. Flutter 3.44.0 is installed at `C:\flutter` in the current environment. |
-| RAM | At least 8 GB recommended (Gradle configuration uses `-Xmx8G` in `android/gradle.properties`). |
+| RAM | 8 GB minimum. `android/gradle.properties` is tuned for an 8 GB / 4-core machine (`-Xmx3g -XX:MaxMetaspaceSize=1g`, `org.gradle.workers.max=2`). On a 16 GB+ machine you can raise `-Xmx` to `4g`–`6g`, but never above what the machine actually has. |
 | Disk | Flutter SDK + Android SDK + iOS toolchain (macOS) can require several GB. |
 | Java | Java 17 for Android builds (`sourceCompatibility`/`targetCompatibility` in `android/app/build.gradle.kts`). |
 

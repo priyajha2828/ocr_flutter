@@ -11,7 +11,6 @@ class OcrResult {
 }
 
 class OcrService {
-  // Use TextRecognitionScript.devanagiri for Nepali / Hindi labels.
   final TextRecognizer _recognizer =
   TextRecognizer(script: TextRecognitionScript.latin);
   final BarcodeScanner _barcodes = BarcodeScanner();
@@ -25,7 +24,7 @@ class OcrService {
     final codes = <ScannedCode>[
       for (final b in barcodes)
         if (b.rawValue != null && b.rawValue!.trim().isNotEmpty)
-          ScannedCode(b.format.name, b.rawValue!.trim()),
+          ScannedCode(b.format.name, b.rawValue!),
     ];
 
     return OcrResult(

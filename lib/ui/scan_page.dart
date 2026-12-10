@@ -8,9 +8,6 @@ import '../models/courier_label.dart';
 import '../theme/app_theme.dart';
 import '../widgets/scan_widgets.dart';
 
-// =====================================================================
-// Page: one screen, three states (empty / loading / result)
-// =====================================================================
 class ScanPage extends StatelessWidget {
   const ScanPage({super.key});
 
@@ -21,17 +18,29 @@ class ScanPage extends StatelessWidget {
         title: const Text('Courier Label Scanner'),
         actions: [
           BlocBuilder<ScanBloc, ScanState>(
-            builder: (context, state) => state is ScanSuccess
-                ? IconButton(
-              tooltip: 'Copy as JSON',
-              icon: const Icon(Icons.copy),
-              onPressed: () => copyToClipboard(
-                context,
-                const JsonEncoder.withIndent('  ')
-                    .convert(state.label.toJson()),
-              ),
-            )
-                : const SizedBox.shrink(),
+            builder: (context, state) {
+              if (state is! ScanSuccess) return const SizedBox.shrink();
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Share',
+                    icon: const Icon(Icons.share_outlined),
+                    onPressed: () => shareLabel(context, state.label),
+                  ),
+                  IconButton(
+                    tooltip: 'Copy as JSON',
+                    icon: const Icon(Icons.copy),
+                    onPressed: () => copyToClipboard(
+                      context,
+                      const JsonEncoder.withIndent('  ')
+                          .convert(state.label.toJson()),
+                      message: 'JSON copied',
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -67,16 +76,12 @@ class ScanPage extends StatelessWidget {
       );
     }
     if (state is ScanSuccess) {
-      // key resets the selected tab for every new scan
       return _ResultView(key: ValueKey(state.imagePath), state: state);
     }
     return const SingleChildScrollView(child: ScanHint());
   }
 }
 
-// =====================================================================
-// Result: preview + scrollable tab bar + swipeable tab content
-// =====================================================================
 class _ResultView extends StatelessWidget {
   final ScanSuccess state;
   const _ResultView({super.key, required this.state});
