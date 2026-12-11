@@ -153,6 +153,11 @@ flutter build ipa --release   # after distribution signing is configured
 - [ ] Version/build bumped in `pubspec.yaml`
 - [ ] Manual QA: camera capture, gallery pick, cancelled pick, no-text
       label (Snackbar message), dark mode, copy value, copy JSON
+- [ ] Release-only QA: install the **release** APK/AAB build (not debug) and
+      scan a label - R8 runs only in release and can break ML Kit
+      (`android/app/proguard-rules.pro`); check
+      `adb logcat -d | findstr ComponentDiscovery` for
+      "Could not instantiate" warnings
 
 ### Release mechanics
 

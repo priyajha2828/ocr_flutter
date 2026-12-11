@@ -208,8 +208,32 @@ reports no issues.
 - No `--obfuscate`/`--split-debug-info` build is documented today; if added,
   keep the symbol/output mapping files (`app.*.symbols`, `app.*.map.json` are
   already gitignored) for crash de-obfuscation.
-- ProGuard/R8: no custom rules exist; ML Kit/image_picker ship their own
-  consumer rules. Do not add broad keep rules without a failing case.
+- ProGuard/R8: `android/app/proguard-rules.pro` holds the app's keep rules.
+  The Flutter Gradle plugin enables `isMinifyEnabled` and
+  `isShrinkResources` for every **release** build (`FlutterPlugin.kt`), which
+  is why release-only R8 breakage never shows up in debug. Do not add broad
+  keep rules without a failing case.
+- **Fixed 2026-12-11 - release APK stopped reading labels ("no text
+  found", no crash).** R8 stripped the no-argument constructors of ML Kit's
+  component registrars. ML Kit lists them in `AndroidManifest.xml`
+  (`com.google.firebase.components:com.google.mlkit.vision.text.internal.TextRegistrar`,
+  `...BarcodeRegistrar`, `...CommonComponentRegistrar`,
+  `...VisionCommonRegistrar`) and `ComponentDiscovery` instantiates them
+  reflectively, so nothing in the bytecode references `<init>()`. Logcat on a
+  release install showed:
+  `W ComponentDiscovery: Could not instantiate
+  com.google.mlkit.vision.text.internal.TextRegistrar` /
+  `Caused by: java.lang.NoSuchMethodException: ...TextRegistrar.<init> []`.
+  With no registrar registered, `TextRecognizer` and `BarcodeScanner` never
+  produce results, so `OcrService.scan()` returns empty text and the bloc
+  emits `ScanFailure` (or nothing is detected at all).
+  Fix: keep rules in `android/app/proguard-rules.pro`
+  (`-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }`
+  plus `-keep` for `com.google.mlkit.**` and
+  `com.google.android.gms.internal.mlkit_**` / `...mlkit_vision_**`).
+  Verification: `flutter build apk --release`, install, launch, then
+  `adb logcat -d | findstr ComponentDiscovery` - there must be no
+  "Could not instantiate" lines, and a gallery scan must return text.
 
 ## 13. Related documents
 

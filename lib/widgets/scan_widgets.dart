@@ -5,11 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
-import '../bloc/scan_bloc.dart';
-import '../models/courier_label.dart';
-import '../services/label_formatter.dart';
-import '../theme/app_theme.dart';
 
+import '../../bloc/scan_bloc.dart';
+import '../../models/courier_label.dart';
+import '../../services/label_formatter.dart';
+import '../../theme/app_theme.dart';
+
+// =====================================================================
+// Constants
+// =====================================================================
+
+/// Result tabs, in display order (14 tabs).
 const kResultTabs = <String>[
   'Summary',
   'Sender',
@@ -24,6 +30,14 @@ const kResultTabs = <String>[
   'Fragile',
   'QR',
   'Barcode',
+  'Billing',
+  'Customs',
+  'Product',
+  'Route',
+  'Dates',
+  'Insurance',
+  'Contact',
+  'Reference',
   'Raw text',
 ];
 
@@ -41,10 +55,23 @@ const kTabIcons = <String, IconData>{
   'Fragile': Icons.warning_amber,
   'QR': Icons.qr_code_2,
   'Barcode': Icons.view_week_outlined,
+  'Billing': Icons.receipt_long_outlined,
+  'Customs': Icons.public,
+  'Product': Icons.category_outlined,
+  'Route': Icons.alt_route,
+  'Dates': Icons.event_outlined,
+  'Insurance': Icons.verified_user_outlined,
+  'Contact': Icons.contact_phone_outlined,
+  'Reference': Icons.tag,
   'Raw text': Icons.notes,
   'Other': Icons.sell_outlined,
 };
 
+// =====================================================================
+// Helpers
+// =====================================================================
+/// Copies [text]. Long text (like the JSON) shows a short message instead of
+/// echoing the whole content in the snackbar.
 void copyToClipboard(BuildContext context, String text, {String? message}) {
   Clipboard.setData(ClipboardData(text: text));
   final msg = message ??
@@ -52,6 +79,7 @@ void copyToClipboard(BuildContext context, String text, {String? message}) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 }
 
+/// Opens the system share sheet with the label as an organised, table-style text.
 Future<void> shareLabel(BuildContext context, CourierLabel label) async {
   final text = LabelFormatter.toTable(label);
 
@@ -63,17 +91,21 @@ Future<void> shareLabel(BuildContext context, CourierLabel label) async {
     }
   }
 
+  // needed on iPad so the share popover knows where to appear
   final box = context.findRenderObject() as RenderBox?;
-  await SharePlus.instance.share(
-    ShareParams(
-      text: text,
-      subject: awb == null ? 'Courier label details' : 'Courier label - $awb',
-      sharePositionOrigin:
-      box == null ? null : box.localToGlobal(Offset.zero) & box.size,
-    ),
+  await Share.share(
+    text,
+    subject: awb == null ? 'Courier label details' : 'Courier label - $awb',
+    sharePositionOrigin:
+    box == null ? null : box.localToGlobal(Offset.zero) & box.size,
   );
 }
 
+// =====================================================================
+// Top-level page pieces
+// =====================================================================
+
+/// Camera + Gallery buttons (equal width).
 class SourceButtons extends StatelessWidget {
   const SourceButtons({super.key});
 
@@ -105,6 +137,7 @@ class SourceButtons extends StatelessWidget {
   }
 }
 
+/// Empty-state hint.
 class ScanHint extends StatelessWidget {
   const ScanHint({super.key});
 
@@ -120,7 +153,8 @@ class ScanHint extends StatelessWidget {
           Text(
             'Take or choose a photo of a courier label.\n'
                 'Sender, Receiver, Tracking, Parcel, Delivery, Pickup, COD, '
-                'Return, Express, Fragile, QR and Barcode tags are extracted.',
+                'Return, Express, Fragile, QR, Barcode, Billing, Customs, Product, '
+                'Route, Dates, Insurance, Contact and Reference tags are extracted.',
             textAlign: TextAlign.center,
             style: Theme.of(context)
                 .textTheme
@@ -133,6 +167,7 @@ class ScanHint extends StatelessWidget {
   }
 }
 
+/// Rounded label photo preview.
 class LabelPreview extends StatelessWidget {
   final String path;
   final double height;
@@ -150,6 +185,11 @@ class LabelPreview extends StatelessWidget {
   );
 }
 
+// =====================================================================
+// Tab contents
+// =====================================================================
+
+/// "Tags detected: x / 12" + chips that jump to the matching tab.
 class SummaryTab extends StatelessWidget {
   final CourierLabel label;
   const SummaryTab({super.key, required this.label});
@@ -221,6 +261,7 @@ class SummaryTab extends StatelessWidget {
   }
 }
 
+/// Sender or Receiver details.
 class PartyTab extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -257,6 +298,7 @@ class PartyTab extends StatelessWidget {
   }
 }
 
+/// Tab for one tag group (Tracking, Parcel, COD ...).
 class GroupTab extends StatelessWidget {
   final String tab;
   final TagGroup? group;
@@ -275,6 +317,7 @@ class GroupTab extends StatelessWidget {
   }
 }
 
+/// Raw OCR text tab.
 class RawTextTab extends StatelessWidget {
   final String text;
   const RawTextTab({super.key, required this.text});
@@ -283,25 +326,18 @@ class RawTextTab extends StatelessWidget {
   Widget build(BuildContext context) => SectionCard(
     title: 'Raw OCR text',
     icon: Icons.notes,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SelectableText(
-          text,
-          style: AppText.mono(context),
-        ),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: () =>
-              copyToClipboard(context, text, message: 'Raw text copied'),
-          icon: const Icon(Icons.copy),
-          label: const Text('Copy text'),
-        ),
-      ],
+    child: SelectableText(
+      text,
+      style: AppText.mono(context),
     ),
   );
 }
 
+// =====================================================================
+// Building blocks
+// =====================================================================
+
+/// White rounded card with icon + title + divider.
 class SectionCard extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -345,6 +381,7 @@ class SectionCard extends StatelessWidget {
   );
 }
 
+/// "No <tag> info found on this label."
 class EmptyTag extends StatelessWidget {
   final String tag;
   const EmptyTag({super.key, required this.tag});
@@ -358,7 +395,6 @@ class EmptyTag extends StatelessWidget {
     ),
   );
 }
-
 
 class FieldsView extends StatelessWidget {
   final Map<String, List<String>> fields;
@@ -406,6 +442,8 @@ class FieldsView extends StatelessWidget {
   }
 }
 
+
+/// One "label: value" row with a copy icon.
 class KeyValueRow extends StatelessWidget {
   final String label;
   final String value;
